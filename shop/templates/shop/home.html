@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Django speed clinic</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f6f6f4; --card: #ffffff; --line: #e4e4e0;
+    --ink: #191919; --muted: #666666; --before: #b9b9b4; --after: #257de0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #111111; --card: #191919; --line: #2e2e2e;
+      --ink: #efefef; --muted: #9c9c9c; --before: #5c5c5a; --after: #338ced;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 40px 20px; background: var(--page); color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; }
+  h1 { font-size: 34px; line-height: 1.15; letter-spacing: -0.02em; margin: 0 0 8px; }
+  .lead { color: var(--muted); margin: 0 0 28px; max-width: 62ch; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px 24px; margin-bottom: 14px; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+  h2 { font-size: 19px; margin: 0; }
+  .times { font-size: 19px; font-weight: 650; white-space: nowrap; }
+  .why { margin: 4px 0 14px; color: var(--muted); font-size: 15px; }
+  .why b { color: var(--ink); font-weight: 600; }
+  .bar-row { display: grid; grid-template-columns: 56px 1fr 190px; gap: 12px; align-items: center; font-size: 14px; margin: 6px 0; }
+  .bar { height: 12px; border-radius: 0 4px 4px 0; min-width: 2px; }
+  .before { background: var(--before); }
+  .after { background: var(--after); }
+  .value { font-variant-numeric: tabular-nums; }
+  .value span { color: var(--muted); }
+  .live { margin-top: 12px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+  button { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible { outline: 2px solid var(--after); outline-offset: 2px; }
+  footer { color: var(--muted); font-size: 14px; margin-top: 20px; }
+  @media (max-width: 620px) {
+    .bar-row { grid-template-columns: 52px 1fr; }
+    .value { grid-column: 2; }
+    section { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Django speed clinic</h1>
+  <p class="lead">Four pages that got slow as the data grew, and the same four pages fixed. Both versions return the same data from the same database.</p>
+
+  {% for row in rows %}
+  <section>
+    <div class="top">
+      <h2>{{ row.case.title }}</h2>
+      {% if row.result.times %}<div class="times">{{ row.result.times }}× faster</div>{% endif %}
+    </div>
+    <p class="why"><b>Problem:</b> {{ row.case.problem }}<br><b>Fix:</b> {{ row.case.fix }}</p>
+    {% if row.result %}
+    <div class="bar-row">
+      <div>Before</div><div><div class="bar before" style="width:100%"></div></div>
+      <div class="value">{{ row.result.slow.ms }} ms <span>· {{ row.result.slow.queries }} quer{{ row.result.slow.queries|pluralize:"y,ies" }}</span></div>
+    </div>
+    <div class="bar-row">
+      <div>After</div><div><div class="bar after" style="width:{{ row.result.width|floatformat:'1u' }}%"></div></div>
+      <div class="value">{{ row.result.fixed.ms }} ms <span>· {{ row.result.fixed.queries }} quer{{ row.result.fixed.queries|pluralize:"y,ies" }}</span></div>
+    </div>
+    {% else %}
+    <p>No saved numbers yet. Run <code>python manage.py benchmark</code>.</p>
+    {% endif %}
+    <div class="live">
+      <button type="button" data-slow="{{ row.case.slow_url }}" data-fixed="{{ row.fixed_url }}">Run both now</button>
+      <span role="status"></span>
+    </div>
+  </section>
+  {% endfor %}
+
+  {% if sizes %}
+  <footer>Median of {{ saved.runs }} runs on {{ sizes }}. PostgreSQL {{ saved.postgres }}, Python {{ saved.python }}, {{ saved.machine }}. The data is made up.</footer>
+  {% endif %}
+</main>
+<script>
+  async function time(url) {
+    const start = performance.now();
+    const response = await fetch(url, { cache: "no-store" });
+    await response.text();
+    if (!response.ok) throw new Error(response.status);
+    return performance.now() - start;
+  }
+  document.querySelectorAll("button[data-slow]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const status = button.nextElementSibling;
+      button.disabled = true;
+      status.textContent = "Running…";
+      try {
+        const before = await time(button.dataset.slow);
+        const after = await time(button.dataset.fixed);
+        status.textContent = `Just now: before ${before.toFixed(0)} ms, after ${after.toFixed(0)} ms`;
+      } catch (error) {
+        status.textContent = `Could not run it (${error.message}).`;
+      }
+      button.disabled = false;
+    });
+  });
+</script>
+</body>
+</html>

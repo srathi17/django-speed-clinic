@@ -1,0 +1,61 @@
+{
+  "runs": 20,
+  "python": "3.14.10",
+  "postgres": "17.12",
+  "machine": "macOS arm64",
+  "rows": {
+    "books": 200000,
+    "reviews": 1000000,
+    "sales": 1000000
+  },
+  "cases": {
+    "catalogue": {
+      "slow": {
+        "ms": 60.6,
+        "worst_ms": 74.6,
+        "queries": 201
+      },
+      "fixed": {
+        "ms": 2.3,
+        "worst_ms": 3.8,
+        "queries": 1
+      }
+    },
+    "search": {
+      "slow": {
+        "ms": 47.5,
+        "worst_ms": 49.8,
+        "queries": 1
+      },
+      "fixed": {
+        "ms": 9.1,
+        "worst_ms": 10.6,
+        "queries": 1
+      }
+    },
+    "new-books": {
+      "slow": {
+        "ms": 34.6,
+        "worst_ms": 40.5,
+        "queries": 2
+      },
+      "fixed": {
+        "ms": 1.2,
+        "worst_ms": 1.9,
+        "queries": 1
+      }
+    },
+    "best-sellers": {
+      "slow": {
+        "ms": 526.5,
+        "worst_ms": 601.0,
+        "queries": 2
+      },
+      "fixed": {
+        "ms": 15.9,
+        "worst_ms": 38.0,
+        "queries": 3
+      }
+    }
+  }
+}
